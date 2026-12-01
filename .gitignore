@@ -51,4 +51,5 @@ docker-compose.yml.bak-*
 web/dist.bak-*
 web/dist.incomplete-bak-*
 Dockerfile.local-prebuilt
+backup/
 

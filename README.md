@@ -36,7 +36,7 @@
 | 本仓库 | <https://github.com/axzcnzxis/myapi> |
 | 上游项目 | <https://github.com/QuantumNous/new-api> |
 | 上游基线 | `v1.0.0-rc.41`（git 提交 `973cf8ef4`） |
-| 本仓库版本号 | 见 [`VERSION`](./VERSION)（当前 `v0.0.12`） |
+| 本仓库版本号 | 见 [`VERSION`](./VERSION)（当前 `v0.0.14`） |
 | 许可 | AGPL-3.0（含 Section 7 附加条款，见 [`LICENSE`](./LICENSE) / [`NOTICE`](./NOTICE)） |
 
 > 本仓库是**衍生作品**，不是 new-api 官方仓库。上游与本仓库的文档、Issue、Release 互不相通，请勿把本仓库的问题反馈到上游。
@@ -163,7 +163,20 @@
 | 文档链接 | `setting/operation_setting/general_setting.go`、`web/src/components/layout/components/footer.tsx` | `DocsLink` 默认指向本仓库 README，并作为站内 `/docs` 页的数据源（见「站内文档页」）；页脚文档链接指向 GitHub 上的本 README |
 | 测试 | `model/*_test.go`、`controller/subscription_upgrade_group_test.go`、`service/group_usable_groups_test.go`、`relaykit/dto/playground_path_alias_test.go`、`web/src/components/rich-content-utils.test.ts` 等 | 覆盖上述新增与修改行为 |
 
-### 12. 兼容性影响汇总
+### 12. IP 访问控制（黑白名单 + 错误尝试封禁）（新增）
+
+支持 IP 黑名单、IP 白名单，以及对未入库 IP 的错误尝试次数限制。命中黑名单的请求在 TCP 层被静默挂起（默认 `blackhole`，可改为 `close` 直接 RST），客户端表现为超时，不返回任何 HTTP 响应；Web 界面同样被拦截。
+
+- 数据表 `ip_guard_rules`（`model/ip_guard.go`，随 AutoMigrate 增量创建）：`(kind, cidr)` 唯一索引；`kind` 为 `whitelist` / `blacklist`，`source` 为 `manual` / `auto`，`expires_at=0` 表示永久。
+- 规则快照 `service/ipguard/snapshot.go`：最长前缀匹配，60s 同步一次；DB 读取失败时保留旧规则，冷启动失败则 fail-open（不误伤全部流量）。
+- 全局中间件 `middleware/ip_guard.go`：`IPGuard()` 先放行白名单，再对黑名单命中者挂起连接并累计命中；非拦截分支在请求结束后记录管理员来源 IP（30 分钟），避免误封管理端。
+- 错误尝试计数 `IPGuardFailureCount()`：挂在 `/api/user/login`、`/login/2fa`、`/login/verify`、`/login/passkey/finish`、`/passkey/login/finish`；仅统计 200 且业务失败的响应（429/5xx 不计），白名单与回环不计数；超过阈值（默认 10 次 / 600s）自动写入黑名单（默认 3600s），管理员 IP 不自动封禁。
+- 配置项（`model/option.go` 默认值，可在「IP 管理」页调整）：`IPGuardEnabled`、`IPGuardMode`（`blackhole` / `close`）、`IPGuardHoldSeconds`（默认 120）、`IPGuardMaxConcurrentBlocks`（默认 256）、`IPGuardAutoBanEnabled`、`IPGuardMaxFailedAttempts`、`IPGuardFailureWindowSeconds`、`IPGuardAutoBanSeconds`。
+- 管理接口（RootAuth）：`GET|POST /api/ip-guard/rules`、`DELETE /api/ip-guard/rules/:id`、`POST /api/ip-guard/rules/batch-delete`、`POST /api/ip-guard/rules/:id/promote`、`GET|PUT /api/ip-guard/settings`、`GET /api/ip-guard/self`、`GET /api/ip-guard/stats`。
+- 审计动作：`ip_guard.rule_create` / `rule_batch_delete` / `rule_delete` / `rule_promote` / `settings_update` / `auto_ban`。
+- 前端：`web/src/features/ip-guard/`、路由 `/ip-guard`（仅超级管理员可见）、侧边栏入口。
+
+### 13. 兼容性影响汇总
 
 **数据库**
 
