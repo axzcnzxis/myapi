@@ -180,20 +180,21 @@
 
 **数据库**
 
-- 新增表 `announcements`（增量，可安全忽略）。
+- 新增表 `announcements`、`ip_guard_rules`（均为增量创建，可安全忽略）。
 - 未新增列，但 `users.group` / `subscription_plans.upgrade_group` 的**存量列语义变化**（单值 → 逗号分隔多值）。
 - `seq` 全部为派生字段，不落库。
 
 **API 行为**
 
-- 新增路由：`/api/announcements/current`、`/api/announcements/popup`、`/api/announcement/*`（7 个）、`DELETE /api/subscription/admin/plans/:id`、`POST /api/subscription/admin/user_subscriptions/:id/restart`、`GET /api/token/key-support`。
+- 新增路由：`/api/announcements/current`、`/api/announcements/popup`、`/api/announcement/*`（7 个）、`DELETE /api/subscription/admin/plans/:id`、`POST /api/subscription/admin/user_subscriptions/:id/restart`、`GET /api/token/key-support`、`/api/ip-guard/*`（规则、设置、统计，仅 root 管理员）。
 - 多个列表响应新增 `seq` 字段，且**默认排序改变**（影响分页顺序与首屏内容）。
 - `/api/status` 的 `announcements` 数据来源改变（新表优先）。
 - 计费语义变化：订阅按分组隔离；`auto` 令牌分组在请求期被收缩。
+- IP 访问控制默认关闭（`IPGuardEnabled=false`）；开启后黑名单命中的连接不再返回 HTTP 响应，而是被挂起（客户端表现为超时）。
 
 **配置默认值**
 
-- `SystemName` 默认 `myapi`；`DocsLink` 默认指向本仓库 README；新增 `key_support_setting.*`（默认关闭）。
+- `SystemName` 默认 `myapi`；`DocsLink` 默认指向本仓库 README；新增 `key_support_setting.*`（默认关闭）；新增 `IPGuard*` 一组配置（见「IP 访问控制」）。
 
 **界面**
 
