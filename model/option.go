@@ -61,6 +61,14 @@ func InitOptionMap() {
 	common.OptionMap[setting.TaskPluginDisabledFactoryKeysKey] = "[]"
 	jsplugin.DefaultRegistry.SetDisabledFactoryKeys(nil)
 	common.OptionMap["DataExportEnabled"] = strconv.FormatBool(common.DataExportEnabled)
+	common.OptionMap[IPGuardOptionEnabled] = strconv.FormatBool(IPGuardDefaultEnabled)
+	common.OptionMap[IPGuardOptionMode] = IPGuardDefaultMode
+	common.OptionMap[IPGuardOptionHoldSeconds] = strconv.Itoa(IPGuardDefaultHoldSeconds)
+	common.OptionMap[IPGuardOptionMaxConcurrentBlocks] = strconv.Itoa(IPGuardDefaultMaxConcurrentBlocks)
+	common.OptionMap[IPGuardOptionAutoBanEnabled] = strconv.FormatBool(IPGuardDefaultAutoBanEnabled)
+	common.OptionMap[IPGuardOptionMaxFailedAttempts] = strconv.Itoa(IPGuardDefaultMaxFailedAttempts)
+	common.OptionMap[IPGuardOptionFailureWindowSeconds] = strconv.Itoa(IPGuardDefaultFailureWindowSeconds)
+	common.OptionMap[IPGuardOptionAutoBanSeconds] = strconv.Itoa(IPGuardDefaultAutoBanSeconds)
 	common.OptionMap["ChannelDisableThreshold"] = strconv.FormatFloat(common.ChannelDisableThreshold, 'f', -1, 64)
 	common.OptionMap["EmailDomainRestrictionEnabled"] = strconv.FormatBool(common.EmailDomainRestrictionEnabled)
 	common.OptionMap["EmailAliasRestrictionEnabled"] = strconv.FormatBool(common.EmailAliasRestrictionEnabled)

@@ -97,6 +97,13 @@ var auditRouteActions = map[string]string{
 
 	// 日志
 	"POST /api/system-task/log-cleanup": "log.cleanup_start",
+
+	// IP 管理（root）
+	"POST /api/ip-guard/rules":              "ip_guard.rule_create",
+	"POST /api/ip-guard/rules/batch-delete": "ip_guard.rule_batch_delete",
+	"DELETE /api/ip-guard/rules/:id":        "ip_guard.rule_delete",
+	"POST /api/ip-guard/rules/:id/promote":  "ip_guard.rule_promote",
+	"PUT /api/ip-guard/settings":            "ip_guard.settings_update",
 }
 
 // beginAdminAudit 在管理/root 写操作进入 handler 前包装 ResponseWriter，

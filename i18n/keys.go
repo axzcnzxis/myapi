@@ -360,3 +360,16 @@ const (
 	MsgSystemUpdateRestartFailed  = "system_update.restart_failed"
 	MsgSystemUpdateFailed         = "system_update.failed"
 )
+
+// IP guard (blacklist / whitelist / auto-ban) messages
+const (
+	MsgIPGuardInvalidKind   = "ip_guard.invalid_kind"
+	MsgIPGuardInvalidCidr   = "ip_guard.invalid_cidr"
+	MsgIPGuardRuleExists    = "ip_guard.rule_exists"
+	MsgIPGuardRuleNotFound  = "ip_guard.rule_not_found"
+	MsgIPGuardSelfLock      = "ip_guard.self_lock"
+	MsgIPGuardReasonTooLong = "ip_guard.reason_too_long"
+	MsgIPGuardExpiresInPast = "ip_guard.expires_in_past"
+	MsgIPGuardInvalidValue  = "ip_guard.invalid_value"
+)
+

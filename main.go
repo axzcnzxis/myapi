@@ -31,6 +31,7 @@ import (
 	"github.com/axzcnzxis/myapi/router"
 	"github.com/axzcnzxis/myapi/service"
 	"github.com/axzcnzxis/myapi/service/authz"
+	"github.com/axzcnzxis/myapi/service/ipguard"
 	_ "github.com/axzcnzxis/myapi/setting/performance_setting"
 	"github.com/axzcnzxis/myapi/setting/ratio_setting"
 
@@ -200,6 +201,9 @@ func main() {
 	server.Use(middleware.RequestId())
 	server.Use(middleware.Version())
 	server.Use(middleware.I18n())
+	// IP 管理拦截必须早于路由注册：SPA 首页与静态资源走 NoRoute，
+	// 只有全局中间件才能覆盖 Web 界面。
+	server.Use(middleware.IPGuard())
 	middleware.SetUpLogger(server)
 	InjectUmamiAnalytics()
 	InjectGoogleAnalytics()
@@ -379,6 +383,9 @@ func InitResources() error {
 	}
 
 	service.StartAuthArtifactCleanup()
+
+	// 加载 IP 管理规则快照，并启动过期自动封禁清理与命中统计回写任务。
+	ipguard.Init()
 
 	return nil
 }
