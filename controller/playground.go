@@ -3,6 +3,7 @@ package controller
 import (
 	"errors"
 	"fmt"
+	"net/http"
 
 	"github.com/axzcnzxis/myapi/middleware"
 	"github.com/axzcnzxis/myapi/model"
@@ -44,6 +45,16 @@ func Playground(c *gin.Context) {
 		return
 	}
 	userCache.WriteContext(c)
+
+	if err := materializePlaygroundAttachments(c); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error": gin.H{
+				"message": err.Error(),
+				"type":    "invalid_request_error",
+			},
+		})
+		return
+	}
 
 	tempToken := &model.Token{
 		UserId: userId,

@@ -35,6 +35,7 @@ import {
   Settings,
   ShieldAlert,
   ShieldCheck,
+  SlidersHorizontal,
   Ticket,
   User,
   Users,
@@ -176,6 +177,12 @@ export function useSidebarData(): SidebarData {
             title: t('Task Plugins'),
             url: '/task-plugins',
             icon: PlugZap,
+            requiredRole: ROLE.SUPER_ADMIN,
+          },
+          {
+            title: t('Playground Management'),
+            url: '/playground-menu',
+            icon: SlidersHorizontal,
             requiredRole: ROLE.SUPER_ADMIN,
           },
           {

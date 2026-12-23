@@ -55,7 +55,9 @@ import type { ParameterEnabled, PlaygroundConfig } from '../../types'
 
 type PlaygroundParameterPanelProps = {
   config: PlaygroundConfig
+  description?: string
   disabled?: boolean
+  label?: string
   onConfigChange: <K extends keyof PlaygroundConfig>(
     key: K,
     value: PlaygroundConfig[K]
@@ -201,10 +203,12 @@ export function PlaygroundParameterPanel(props: PlaygroundParameterPanelProps) {
   const activeCount = PLAYGROUND_PARAMETER_CONTROLS.filter(
     (control) => props.parameterEnabled[control.key]
   ).length
+  const label = props.label?.trim() || t('Parameters')
+  const description = props.description?.trim()
 
   const trigger = (
     <PromptInputButton
-      aria-label={t('Parameters')}
+      aria-label={label}
       className='text-muted-foreground hover:text-foreground hover:bg-muted/70 relative font-medium'
       disabled={props.disabled}
       variant='ghost'
@@ -222,7 +226,8 @@ export function PlaygroundParameterPanel(props: PlaygroundParameterPanelProps) {
         <Tooltip>
           <TooltipTrigger render={<SheetTrigger render={trigger} />} />
           <TooltipContent>
-            <p>{t('Parameters')}</p>
+            <p>{label}</p>
+            {description && <p className='text-xs opacity-80'>{description}</p>}
           </TooltipContent>
         </Tooltip>
         <SheetContent
@@ -243,7 +248,8 @@ export function PlaygroundParameterPanel(props: PlaygroundParameterPanelProps) {
       <Tooltip>
         <TooltipTrigger render={<PopoverTrigger render={trigger} />} />
         <TooltipContent>
-          <p>{t('Parameters')}</p>
+          <p>{label}</p>
+          {description && <p className='text-xs opacity-80'>{description}</p>}
         </TooltipContent>
       </Tooltip>
       <PopoverContent

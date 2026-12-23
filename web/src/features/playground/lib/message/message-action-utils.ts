@@ -18,7 +18,11 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { MESSAGE_ROLES, MESSAGE_STATUS } from '../../constants'
 import type { Message } from '../../types'
-import { getMessageContent, hasMessageContent } from './message-utils'
+import {
+  getMessageContent,
+  hasMessageAttachments,
+  hasMessageContent,
+} from './message-utils'
 
 type MessageActionState = {
   content: string
@@ -31,7 +35,7 @@ type MessageActionState = {
 export function getMessageActionState(message: Message): MessageActionState {
   return {
     content: getMessageContent(message),
-    hasContent: hasMessageContent(message),
+    hasContent: hasMessageContent(message) || hasMessageAttachments(message),
     isAssistant: message.from === MESSAGE_ROLES.ASSISTANT,
     isUser: message.from === MESSAGE_ROLES.USER,
     isLoading:

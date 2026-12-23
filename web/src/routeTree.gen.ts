@@ -41,10 +41,12 @@ import { Route as AuthenticatedChatChatIdRouteImport } from './routes/_authentic
 import { Route as AuthenticatedDashboardIndexRouteImport } from './routes/_authenticated/dashboard/index'
 import { Route as AuthenticatedDashboardSectionRouteImport } from './routes/_authenticated/dashboard/$section'
 import { Route as AuthenticatedErrorsErrorRouteImport } from './routes/_authenticated/errors/$error'
+import { Route as AuthenticatedIpGuardIndexRouteImport } from './routes/_authenticated/ip-guard/index'
 import { Route as AuthenticatedKeyManagementIndexRouteImport } from './routes/_authenticated/key-management/index'
 import { Route as AuthenticatedKeysIndexRouteImport } from './routes/_authenticated/keys/index'
 import { Route as AuthenticatedModelsIndexRouteImport } from './routes/_authenticated/models/index'
 import { Route as AuthenticatedModelsSectionRouteImport } from './routes/_authenticated/models/$section'
+import { Route as AuthenticatedPlaygroundMenuIndexRouteImport } from './routes/_authenticated/playground-menu/index'
 import { Route as AuthenticatedPlaygroundIndexRouteImport } from './routes/_authenticated/playground/index'
 import { Route as AuthenticatedProfileIndexRouteImport } from './routes/_authenticated/profile/index'
 import { Route as AuthenticatedRedemptionCodesIndexRouteImport } from './routes/_authenticated/redemption-codes/index'
@@ -240,6 +242,12 @@ const AuthenticatedErrorsErrorRoute =
     path: '/errors/$error',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedIpGuardIndexRoute =
+  AuthenticatedIpGuardIndexRouteImport.update({
+    id: '/ip-guard/',
+    path: '/ip-guard/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedKeyManagementIndexRoute =
   AuthenticatedKeyManagementIndexRouteImport.update({
     id: '/key-management/',
@@ -261,6 +269,12 @@ const AuthenticatedModelsSectionRoute =
   AuthenticatedModelsSectionRouteImport.update({
     id: '/models/$section',
     path: '/models/$section',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedPlaygroundMenuIndexRoute =
+  AuthenticatedPlaygroundMenuIndexRouteImport.update({
+    id: '/playground-menu/',
+    path: '/playground-menu/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedPlaygroundIndexRoute =
@@ -476,9 +490,11 @@ export interface FileRoutesByFullPath {
   '/announcements/': typeof AuthenticatedAnnouncementsIndexRoute
   '/channels/': typeof AuthenticatedChannelsIndexRoute
   '/dashboard/': typeof AuthenticatedDashboardIndexRoute
+  '/ip-guard/': typeof AuthenticatedIpGuardIndexRoute
   '/key-management/': typeof AuthenticatedKeyManagementIndexRoute
   '/keys/': typeof AuthenticatedKeysIndexRoute
   '/models/': typeof AuthenticatedModelsIndexRoute
+  '/playground-menu/': typeof AuthenticatedPlaygroundMenuIndexRoute
   '/playground/': typeof AuthenticatedPlaygroundIndexRoute
   '/profile/': typeof AuthenticatedProfileIndexRoute
   '/redemption-codes/': typeof AuthenticatedRedemptionCodesIndexRoute
@@ -541,9 +557,11 @@ export interface FileRoutesByTo {
   '/announcements': typeof AuthenticatedAnnouncementsIndexRoute
   '/channels': typeof AuthenticatedChannelsIndexRoute
   '/dashboard': typeof AuthenticatedDashboardIndexRoute
+  '/ip-guard': typeof AuthenticatedIpGuardIndexRoute
   '/key-management': typeof AuthenticatedKeyManagementIndexRoute
   '/keys': typeof AuthenticatedKeysIndexRoute
   '/models': typeof AuthenticatedModelsIndexRoute
+  '/playground-menu': typeof AuthenticatedPlaygroundMenuIndexRoute
   '/playground': typeof AuthenticatedPlaygroundIndexRoute
   '/profile': typeof AuthenticatedProfileIndexRoute
   '/redemption-codes': typeof AuthenticatedRedemptionCodesIndexRoute
@@ -610,9 +628,11 @@ export interface FileRoutesById {
   '/_authenticated/announcements/': typeof AuthenticatedAnnouncementsIndexRoute
   '/_authenticated/channels/': typeof AuthenticatedChannelsIndexRoute
   '/_authenticated/dashboard/': typeof AuthenticatedDashboardIndexRoute
+  '/_authenticated/ip-guard/': typeof AuthenticatedIpGuardIndexRoute
   '/_authenticated/key-management/': typeof AuthenticatedKeyManagementIndexRoute
   '/_authenticated/keys/': typeof AuthenticatedKeysIndexRoute
   '/_authenticated/models/': typeof AuthenticatedModelsIndexRoute
+  '/_authenticated/playground-menu/': typeof AuthenticatedPlaygroundMenuIndexRoute
   '/_authenticated/playground/': typeof AuthenticatedPlaygroundIndexRoute
   '/_authenticated/profile/': typeof AuthenticatedProfileIndexRoute
   '/_authenticated/redemption-codes/': typeof AuthenticatedRedemptionCodesIndexRoute
@@ -678,9 +698,11 @@ export interface FileRouteTypes {
     | '/announcements/'
     | '/channels/'
     | '/dashboard/'
+    | '/ip-guard/'
     | '/key-management/'
     | '/keys/'
     | '/models/'
+    | '/playground-menu/'
     | '/playground/'
     | '/profile/'
     | '/redemption-codes/'
@@ -743,9 +765,11 @@ export interface FileRouteTypes {
     | '/announcements'
     | '/channels'
     | '/dashboard'
+    | '/ip-guard'
     | '/key-management'
     | '/keys'
     | '/models'
+    | '/playground-menu'
     | '/playground'
     | '/profile'
     | '/redemption-codes'
@@ -811,9 +835,11 @@ export interface FileRouteTypes {
     | '/_authenticated/announcements/'
     | '/_authenticated/channels/'
     | '/_authenticated/dashboard/'
+    | '/_authenticated/ip-guard/'
     | '/_authenticated/key-management/'
     | '/_authenticated/keys/'
     | '/_authenticated/models/'
+    | '/_authenticated/playground-menu/'
     | '/_authenticated/playground/'
     | '/_authenticated/profile/'
     | '/_authenticated/redemption-codes/'
@@ -1090,6 +1116,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedErrorsErrorRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/ip-guard/': {
+      id: '/_authenticated/ip-guard/'
+      path: '/ip-guard'
+      fullPath: '/ip-guard/'
+      preLoaderRoute: typeof AuthenticatedIpGuardIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/key-management/': {
       id: '/_authenticated/key-management/'
       path: '/key-management'
@@ -1116,6 +1149,13 @@ declare module '@tanstack/react-router' {
       path: '/models/$section'
       fullPath: '/models/$section'
       preLoaderRoute: typeof AuthenticatedModelsSectionRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/playground-menu/': {
+      id: '/_authenticated/playground-menu/'
+      path: '/playground-menu'
+      fullPath: '/playground-menu/'
+      preLoaderRoute: typeof AuthenticatedPlaygroundMenuIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/playground/': {
@@ -1432,9 +1472,11 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAnnouncementsIndexRoute: typeof AuthenticatedAnnouncementsIndexRoute
   AuthenticatedChannelsIndexRoute: typeof AuthenticatedChannelsIndexRoute
   AuthenticatedDashboardIndexRoute: typeof AuthenticatedDashboardIndexRoute
+  AuthenticatedIpGuardIndexRoute: typeof AuthenticatedIpGuardIndexRoute
   AuthenticatedKeyManagementIndexRoute: typeof AuthenticatedKeyManagementIndexRoute
   AuthenticatedKeysIndexRoute: typeof AuthenticatedKeysIndexRoute
   AuthenticatedModelsIndexRoute: typeof AuthenticatedModelsIndexRoute
+  AuthenticatedPlaygroundMenuIndexRoute: typeof AuthenticatedPlaygroundMenuIndexRoute
   AuthenticatedPlaygroundIndexRoute: typeof AuthenticatedPlaygroundIndexRoute
   AuthenticatedProfileIndexRoute: typeof AuthenticatedProfileIndexRoute
   AuthenticatedRedemptionCodesIndexRoute: typeof AuthenticatedRedemptionCodesIndexRoute
@@ -1460,9 +1502,11 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAnnouncementsIndexRoute: AuthenticatedAnnouncementsIndexRoute,
   AuthenticatedChannelsIndexRoute: AuthenticatedChannelsIndexRoute,
   AuthenticatedDashboardIndexRoute: AuthenticatedDashboardIndexRoute,
+  AuthenticatedIpGuardIndexRoute: AuthenticatedIpGuardIndexRoute,
   AuthenticatedKeyManagementIndexRoute: AuthenticatedKeyManagementIndexRoute,
   AuthenticatedKeysIndexRoute: AuthenticatedKeysIndexRoute,
   AuthenticatedModelsIndexRoute: AuthenticatedModelsIndexRoute,
+  AuthenticatedPlaygroundMenuIndexRoute: AuthenticatedPlaygroundMenuIndexRoute,
   AuthenticatedPlaygroundIndexRoute: AuthenticatedPlaygroundIndexRoute,
   AuthenticatedProfileIndexRoute: AuthenticatedProfileIndexRoute,
   AuthenticatedRedemptionCodesIndexRoute:

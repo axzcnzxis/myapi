@@ -22,9 +22,10 @@ import {
   appendUserMessagePair,
   applyMessageEdit,
   createRegeneratedMessages,
+  removeMessageAttachment as removeMessageAttachmentFromMessages,
   removeMessageByKey,
 } from '../lib'
-import type { Message } from '../types'
+import type { Message, MessageAttachment } from '../types'
 
 type UsePlaygroundConversationOptions = {
   messages: Message[]
@@ -44,8 +45,8 @@ export function usePlaygroundConversation({
   )
 
   const handleSendMessage = useCallback(
-    (text: string) => {
-      const nextMessages = appendUserMessagePair(messages, text)
+    (text: string, attachments?: MessageAttachment[]) => {
+      const nextMessages = appendUserMessagePair(messages, text, attachments)
       updateMessages(nextMessages)
       sendChat(nextMessages)
     },
@@ -74,14 +75,19 @@ export function usePlaygroundConversation({
   }, [])
 
   const applyEdit = useCallback(
-    (newContent: string, shouldSubmit: boolean) => {
+    (
+      newContent: string,
+      shouldSubmit: boolean,
+      attachments?: MessageAttachment[]
+    ) => {
       if (!editingMessageKey) return
 
       const editResult = applyMessageEdit(
         messages,
         editingMessageKey,
         newContent,
-        shouldSubmit
+        shouldSubmit,
+        attachments
       )
       if (!editResult) return
 
@@ -104,6 +110,19 @@ export function usePlaygroundConversation({
     [updateMessages]
   )
 
+  const handleRemoveAttachment = useCallback(
+    (messageKey: string, attachmentId: string) => {
+      updateMessages((previousMessages) =>
+        removeMessageAttachmentFromMessages(
+          previousMessages,
+          messageKey,
+          attachmentId
+        )
+      )
+    },
+    [updateMessages]
+  )
+
   return {
     editingMessageKey,
     handleSendMessage,
@@ -112,5 +131,6 @@ export function usePlaygroundConversation({
     handleEditOpenChange,
     applyEdit,
     handleDeleteMessage,
+    handleRemoveAttachment,
   }
 }

@@ -18,6 +18,7 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { MESSAGE_STATUS, STORAGE_KEYS } from '../../constants'
 import type { PlaygroundConfig, ParameterEnabled, Message } from '../../types'
+import { sanitizeAttachment } from '../attachments/attachment-utils'
 import {
   finalizeMessage,
   isAssistantMessagePending,
@@ -192,6 +193,32 @@ function collapseRepeatedSectionSnapshots(text: string): string {
   return text.slice(lastRepeatedRunStart)
 }
 
+function sanitizeMessageAttachments(messages: Message[]): Message[] {
+  return messages.map((message) => {
+    let changed = false
+    const versions = message.versions.map((version) => {
+      if (!version.attachments || version.attachments.length === 0) {
+        return version
+      }
+      const attachments = version.attachments
+        .map(sanitizeAttachment)
+        .filter((attachment): attachment is NonNullable<typeof attachment> =>
+          Boolean(attachment)
+        )
+      if (attachments.length === version.attachments.length) {
+        return version
+      }
+      changed = true
+      if (attachments.length === 0) {
+        const { attachments: _removed, ...rest } = version
+        return rest
+      }
+      return { ...version, attachments }
+    })
+    return changed ? { ...message, versions } : message
+  })
+}
+
 function normalizeStoredMessageForLoad(message: Message): Message {
   let changed = false
   const versions = message.versions.map((version) => {
@@ -344,7 +371,8 @@ export function loadMessages(): Message[] | null {
     if (!saved) return null
 
     const parsed = messagesSchema.parse(unwrapStoredValue(saved)) as Message[]
-    const normalized = parsed.map(normalizeStoredMessageForLoad)
+    const sanitizedAttachments = sanitizeMessageAttachments(parsed)
+    const normalized = sanitizedAttachments.map(normalizeStoredMessageForLoad)
     const normalizedChanged = normalized.some(
       (message, index) => message !== parsed[index]
     )
@@ -374,7 +402,7 @@ export function loadMessages(): Message[] | null {
  */
 export function saveMessages(messages: Message[]): void {
   try {
-    const trimmed = trimMessages(messages)
+    const trimmed = trimMessages(sanitizeMessageAttachments(messages))
     const parsed = messagesSchema.parse(trimmed) as Message[]
     writeStoredValue(STORAGE_KEYS.MESSAGES, parsed)
   } catch (error) {

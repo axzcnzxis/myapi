@@ -36,7 +36,7 @@
 | 本仓库 | <https://github.com/axzcnzxis/myapi> |
 | 上游项目 | <https://github.com/QuantumNous/new-api> |
 | 上游基线 | `v1.0.0-rc.41`（git 提交 `973cf8ef4`） |
-| 本仓库版本号 | 见 [`VERSION`](./VERSION)（当前 `v0.0.14`） |
+| 本仓库版本号 | 见 [`VERSION`](./VERSION)（当前 `v0.0.15`） |
 | 许可 | AGPL-3.0（含 Section 7 附加条款，见 [`LICENSE`](./LICENSE) / [`NOTICE`](./NOTICE)） |
 
 > 本仓库是**衍生作品**，不是 new-api 官方仓库。上游与本仓库的文档、Issue、Release 互不相通，请勿把本仓库的问题反馈到上游。
@@ -176,7 +176,19 @@
 - 审计动作：`ip_guard.rule_create` / `rule_batch_delete` / `rule_delete` / `rule_promote` / `settings_update` / `auto_ban`。
 - 前端：`web/src/features/ip-guard/`、路由 `/ip-guard`（仅超级管理员可见）、侧边栏入口。
 
-### 13. 兼容性影响汇总
+### 13. 游乐场工具配置与附件上传（新增）
+
+游乐场的 8 项输入工具（文件、图片、截图、拍照、搜索、参数、清空对话、模型选择）支持启用与排序；四个附件项可分别配置名称、说明、允许的 MIME、单文件大小上限与单条消息数量上限，默认全部开启，由后端统一校验。
+
+- 管理页 `/playground-menu`（仅超级管理员可见）与管理员侧边栏入口「游乐场管理」：`web/src/features/playground-menu/`、`web/src/routes/_authenticated/playground-menu/`。
+- 配置统一保存在 `SidebarModulesAdmin.chat.playgroundMenu`，读写时保留该配置的其它字段；后端解析与默认值见 `service/playground_menu.go`。
+- 附件方案：后端保存文件并返回 ID 与受控访问地址，消息只持久化轻量元数据，不保存 data URL。
+  - 上传 `POST /api/playground/files`、读取 `GET /api/playground/files/:id`（`controller/playground_file.go`、`service/playground_file.go`）。
+  - 上传目录由 `--upload-dir` 指定（默认 `./uploads/playground`），按用户分目录保存，默认保留 30 天。
+  - 对话接口在转发前将附件引用物化为上游可识别的内联内容，并同步重写请求体（`controller/playground.go`、`controller/playground_file.go`）。
+- 前端：`web/src/features/playground/` 下的输入工具、消息附件展示与编辑、对话存储结构，以及系统设置侧边栏模块页。
+
+### 14. 兼容性影响汇总
 
 **数据库**
 
@@ -186,7 +198,7 @@
 
 **API 行为**
 
-- 新增路由：`/api/announcements/current`、`/api/announcements/popup`、`/api/announcement/*`（7 个）、`DELETE /api/subscription/admin/plans/:id`、`POST /api/subscription/admin/user_subscriptions/:id/restart`、`GET /api/token/key-support`、`/api/ip-guard/*`（规则、设置、统计，仅 root 管理员）。
+- 新增路由：`/api/announcements/current`、`/api/announcements/popup`、`/api/announcement/*`（7 个）、`DELETE /api/subscription/admin/plans/:id`、`POST /api/subscription/admin/user_subscriptions/:id/restart`、`GET /api/token/key-support`、`/api/ip-guard/*`（规则、设置、统计，仅 root 管理员）、`POST /api/playground/files`、`GET /api/playground/files/:id`。
 - 多个列表响应新增 `seq` 字段，且**默认排序改变**（影响分页顺序与首屏内容）。
 - `/api/status` 的 `announcements` 数据来源改变（新表优先）。
 - 计费语义变化：订阅按分组隔离；`auto` 令牌分组在请求期被收缩。
@@ -194,11 +206,11 @@
 
 **配置默认值**
 
-- `SystemName` 默认 `myapi`；`DocsLink` 默认指向本仓库 README；新增 `key_support_setting.*`（默认关闭）；新增 `IPGuard*` 一组配置（见「IP 访问控制」）。
+- `SystemName` 默认 `myapi`；`DocsLink` 默认指向本仓库 README；新增 `key_support_setting.*`（默认关闭）；新增 `IPGuard*` 一组配置（见「IP 访问控制」）；新增 `SidebarModulesAdmin.chat.playgroundMenu`（游乐场工具与附件限制，默认全部开启）。
 
 **界面**
 
-- 基础主题令牌（配色、圆角）与界面字体改变，与上游外观不同；新增前端路由 `/docs`（站内渲染 README）。两项均不涉及后端接口与数据结构。
+- 基础主题令牌（配色、圆角）与界面字体改变，与上游外观不同；新增前端路由 `/docs`（站内渲染 README）与 `/playground-menu`（仅超级管理员）；前两项不涉及后端接口与数据结构。
 
 **部署**
 

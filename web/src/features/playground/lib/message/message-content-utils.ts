@@ -18,10 +18,12 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { MESSAGE_ROLES, MESSAGE_STATUS } from '../../constants'
 import type { Message } from '../../types'
+import { hasMessageAttachments } from './message-utils'
 import { parseThinkTags } from './message-reasoning-utils'
 
 type MessageContentStateBase = {
   displayContent: string
+  hasAttachments: boolean
   hasSources: boolean
   isAssistant: boolean
   showLoader: boolean
@@ -60,7 +62,7 @@ function shouldShowMessageContent(
 ): boolean {
   return (
     (message.from === MESSAGE_ROLES.USER || !message.isReasoningStreaming) &&
-    versionContent.length > 0
+    (versionContent.length > 0 || hasMessageAttachments(message))
   )
 }
 
@@ -92,6 +94,7 @@ export function getMessageContentState(
 
   const baseState: MessageContentStateBase = {
     displayContent: getDisplayContent(message, versionContent),
+    hasAttachments: hasMessageAttachments(message),
     hasSources: sources.length > 0,
     isAssistant,
     showLoader,

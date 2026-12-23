@@ -16,45 +16,139 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import type { TFunction } from 'i18next'
 import {
+  BotIcon,
   CameraIcon,
   FileIcon,
+  GlobeIcon,
   ImageIcon,
   ScreenShareIcon,
+  SlidersHorizontalIcon,
+  Trash2Icon,
   type LucideIcon,
 } from 'lucide-react'
 
-type AttachmentAction = {
-  action: string
+import type {
+  PlaygroundMenuItemId,
+  PlaygroundMenuConfig,
+} from '@/features/system-settings/maintenance/config'
+
+import type { PlaygroundAttachmentAction } from '../../types'
+
+export type PlaygroundToolDefinition = {
+  id: PlaygroundMenuItemId
+  action?: PlaygroundAttachmentAction
   icon: LucideIcon
-  label: string
+  labelKey: string
+  descriptionKey: string
 }
 
-type InputToolNotice = {
-  description?: string
-  title: string
-}
+export const ATTACHMENT_TOOL_IDS: PlaygroundMenuItemId[] = [
+  'uploadFile',
+  'uploadPhoto',
+  'takeScreenshot',
+  'takePhoto',
+]
 
-export const ATTACHMENT_ACTIONS = [
-  { action: 'upload-file', icon: FileIcon, label: 'Upload file' },
-  { action: 'upload-photo', icon: ImageIcon, label: 'Upload photo' },
+export const TOOLBAR_TOOL_IDS: PlaygroundMenuItemId[] = [
+  'search',
+  'parameters',
+  'clearChat',
+]
+
+export const PLAYGROUND_TOOL_DEFINITIONS: PlaygroundToolDefinition[] = [
   {
+    id: 'uploadFile',
+    action: 'upload-file',
+    icon: FileIcon,
+    labelKey: 'Upload file',
+    descriptionKey: 'Upload documents, images and other supported files.',
+  },
+  {
+    id: 'uploadPhoto',
+    action: 'upload-photo',
+    icon: ImageIcon,
+    labelKey: 'Upload photo',
+    descriptionKey: 'Choose photos from your device.',
+  },
+  {
+    id: 'takeScreenshot',
     action: 'take-screenshot',
     icon: ScreenShareIcon,
-    label: 'Take screenshot',
+    labelKey: 'Take screenshot',
+    descriptionKey: 'Capture a screenshot of a screen or window.',
   },
-  { action: 'take-photo', icon: CameraIcon, label: 'Take photo' },
-] satisfies AttachmentAction[]
+  {
+    id: 'takePhoto',
+    action: 'take-photo',
+    icon: CameraIcon,
+    labelKey: 'Take photo',
+    descriptionKey: 'Take a photo with your camera.',
+  },
+  {
+    id: 'search',
+    icon: GlobeIcon,
+    labelKey: 'Search',
+    descriptionKey: 'Search the web.',
+  },
+  {
+    id: 'parameters',
+    icon: SlidersHorizontalIcon,
+    labelKey: 'Parameters',
+    descriptionKey: 'Adjust model parameters.',
+  },
+  {
+    id: 'clearChat',
+    icon: Trash2Icon,
+    labelKey: 'Clear chat history',
+    descriptionKey: 'Clear playground messages.',
+  },
+  {
+    id: 'modelSelector',
+    icon: BotIcon,
+    labelKey: 'Model selector',
+    descriptionKey: 'Choose the model and group.',
+  },
+]
 
-export function getAttachmentActionNotice(action: string): InputToolNotice {
-  return {
-    description: action,
-    title: 'Feature in development',
-  }
+export function isPlaygroundToolEnabled(
+  menu: PlaygroundMenuConfig,
+  id: PlaygroundMenuItemId
+): boolean {
+  return menu.items[id]?.enabled !== false
 }
 
-export function getSearchActionNotice(): InputToolNotice {
-  return {
-    title: 'Search feature in development',
-  }
+export function getOrderedPlaygroundTools(
+  menu: PlaygroundMenuConfig,
+  ids: PlaygroundMenuItemId[]
+): PlaygroundToolDefinition[] {
+  const idSet = new Set<PlaygroundMenuItemId>(ids)
+  return PLAYGROUND_TOOL_DEFINITIONS.filter(
+    (definition) =>
+      idSet.has(definition.id) &&
+      isPlaygroundToolEnabled(menu, definition.id)
+  ).sort((left, right) => {
+    const leftOrder = menu.items[left.id]?.order ?? 0
+    const rightOrder = menu.items[right.id]?.order ?? 0
+    return leftOrder - rightOrder
+  })
+}
+
+export function getPlaygroundToolLabel(
+  t: TFunction,
+  menu: PlaygroundMenuConfig,
+  definition: PlaygroundToolDefinition
+): string {
+  const customLabel = menu.items[definition.id]?.label?.trim()
+  return customLabel || t(definition.labelKey)
+}
+
+export function getPlaygroundToolDescription(
+  t: TFunction,
+  menu: PlaygroundMenuConfig,
+  definition: PlaygroundToolDefinition
+): string {
+  const customDescription = menu.items[definition.id]?.description?.trim()
+  return customDescription || t(definition.descriptionKey)
 }

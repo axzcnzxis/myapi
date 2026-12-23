@@ -43,30 +43,36 @@ import { cn } from '@/lib/utils'
 import { MESSAGE_STATUS } from '../../constants'
 import {
   getMessageAlignmentClass,
+  getMessageAttachments,
   getMessageContentState,
   isErrorMessage,
   type MessageAlignment,
 } from '../../lib'
 import { getMessageContentStyles } from '../../lib/message/message-styles'
 import type { Message } from '../../types'
+import { MessageAttachments } from './message-attachments'
 import { MessageError } from './message-error'
 import { MessageMetadata } from './message-metadata'
 
 type PlaygroundMessageContentProps = {
   actions: ReactNode
   alignment: MessageAlignment
+  canRemoveAttachments?: boolean
   errorActions?: ReactNode
   isSourceVisible?: boolean
   message: Message
+  onRemoveAttachment?: (attachmentId: string) => void
   versionContent: string
 }
 
 export function PlaygroundMessageContent({
   actions,
   alignment,
+  canRemoveAttachments = false,
   errorActions,
   isSourceVisible = false,
   message,
+  onRemoveAttachment,
   versionContent,
 }: PlaygroundMessageContentProps) {
   const { t } = useTranslation()
@@ -79,10 +85,12 @@ export function PlaygroundMessageContent({
     showMessageContent,
     sources,
   } = getMessageContentState(message, versionContent)
+  const attachments = getMessageAttachments(message)
   const isError = isErrorMessage(message)
   const isMessageFinal =
     message.status !== MESSAGE_STATUS.LOADING &&
     message.status !== MESSAGE_STATUS.STREAMING
+  const hasTextContent = displayContent.trim().length > 0
 
   return (
     <div
@@ -136,6 +144,15 @@ export function PlaygroundMessageContent({
 
       {!isError && showMessageContent && (
         <>
+          {attachments.length > 0 && (
+            <div className='mb-2'>
+              <MessageAttachments
+                attachments={attachments}
+                canRemoveAttachments={canRemoveAttachments}
+                onRemoveAttachment={onRemoveAttachment}
+              />
+            </div>
+          )}
           {isSourceVisible ? (
             <CodeBlock
               code={versionContent}
@@ -151,12 +168,14 @@ export function PlaygroundMessageContent({
               <CodeBlockCopyButton />
             </CodeBlock>
           ) : (
-            <MessageContent
-              variant='flat'
-              className={cn(getMessageContentStyles())}
-            >
-              <Response final={isMessageFinal}>{displayContent}</Response>
-            </MessageContent>
+            hasTextContent && (
+              <MessageContent
+                variant='flat'
+                className={cn(getMessageContentStyles())}
+              >
+                <Response final={isMessageFinal}>{displayContent}</Response>
+              </MessageContent>
+            )
           )}
           <MessageMetadata alignment={alignment} message={message} />
           {actions}

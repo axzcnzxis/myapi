@@ -21,18 +21,27 @@ import { nanoid } from 'nanoid'
 import { MESSAGE_ROLES, MESSAGE_STATUS } from '../../constants'
 import type {
   Message,
+  MessageAttachment,
   MessageVersion,
   ChatCompletionMessage,
   ContentPart,
 } from '../../types'
+import {
+  buildAttachmentContentPart,
+  isAttachmentExpired,
+} from '../attachments/attachment-utils'
 
 /**
  * Create a new message version
  */
-export function createMessageVersion(content: string): MessageVersion {
+export function createMessageVersion(
+  content: string,
+  attachments?: MessageAttachment[]
+): MessageVersion {
   return {
     id: nanoid(),
     content,
+    ...(attachments && attachments.length > 0 ? { attachments } : {}),
   }
 }
 
@@ -76,12 +85,13 @@ export function updateCurrentVersionContent(
  */
 export function createUserMessage(
   content: string,
-  createdAt: number = Date.now()
+  createdAt: number = Date.now(),
+  attachments?: MessageAttachment[]
 ): Message {
   return {
     key: nanoid(),
     from: MESSAGE_ROLES.USER,
-    versions: [createMessageVersion(content)],
+    versions: [createMessageVersion(content, attachments)],
     createdAt,
   }
 }
@@ -149,14 +159,43 @@ export function getTextContent(content: string | ContentPart[]): string {
   return ''
 }
 
+export function getMessageAttachments(
+  message: Message
+): MessageAttachment[] {
+  return getCurrentVersion(message).attachments ?? []
+}
+
+export function hasMessageAttachments(message: Message): boolean {
+  return getMessageAttachments(message).length > 0
+}
+
 /**
  * Format message for API request
  */
 export function formatMessageForAPI(message: Message): ChatCompletionMessage {
   const currentVersion = getCurrentVersion(message)
+  const validAttachments = (currentVersion.attachments ?? []).filter(
+    (attachment) => !isAttachmentExpired(attachment)
+  )
+
+  if (validAttachments.length === 0) {
+    return {
+      role: message.from,
+      content: currentVersion.content,
+    }
+  }
+
+  const parts: ContentPart[] = []
+  if (currentVersion.content.trim() !== '') {
+    parts.push({ type: 'text', text: currentVersion.content })
+  }
+  for (const attachment of validAttachments) {
+    parts.push(buildAttachmentContentPart(attachment))
+  }
+
   return {
     role: message.from,
-    content: currentVersion.content,
+    content: parts,
   }
 }
 
@@ -167,9 +206,18 @@ export function formatMessageForAPI(message: Message): ChatCompletionMessage {
 export function isValidMessage(message: Message): boolean {
   if (!message || !message.from || !message.versions.length) return false
 
+  const hasText = hasMessageContent(message)
+  const hasUsableAttachment = getMessageAttachments(message).some(
+    (attachment) => !isAttachmentExpired(attachment)
+  )
+
   // Exclude empty assistant messages (loading/streaming placeholders)
-  if (message.from === MESSAGE_ROLES.ASSISTANT && !hasMessageContent(message)) {
+  if (message.from === MESSAGE_ROLES.ASSISTANT && !hasText) {
     return false
+  }
+
+  if (message.from !== MESSAGE_ROLES.ASSISTANT) {
+    return hasText || hasUsableAttachment
   }
 
   return true

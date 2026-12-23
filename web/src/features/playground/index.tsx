@@ -55,6 +55,7 @@ export function Playground() {
     handleEditOpenChange,
     applyEdit,
     handleDeleteMessage,
+    handleRemoveAttachment,
   } = usePlaygroundConversation({
     messages,
     updateMessages,
@@ -84,12 +85,17 @@ export function Playground() {
           onRegenerateMessage={handleRegenerateMessage}
           onEditMessage={handleEditMessage}
           onDeleteMessage={handleDeleteMessage}
+          onRemoveAttachment={handleRemoveAttachment}
           onSelectPrompt={handleSendMessage}
           isGenerating={isGenerating}
           editingKey={editingMessageKey}
           onCancelEdit={handleEditOpenChange}
-          onSaveEdit={(newContent) => applyEdit(newContent, false)}
-          onSaveEditAndSubmit={(newContent) => applyEdit(newContent, true)}
+          onSaveEdit={(newContent, attachments) =>
+            applyEdit(newContent, false, attachments)
+          }
+          onSaveEditAndSubmit={(newContent, attachments) =>
+            applyEdit(newContent, true, attachments)
+          }
         />
       </div>
 

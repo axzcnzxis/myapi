@@ -23,9 +23,41 @@ export type MessageStatus = 'loading' | 'streaming' | 'complete' | 'error'
 
 export type PlaygroundMessageLayoutMode = 'alternating' | 'left'
 
+export type PlaygroundAttachmentKind =
+  | 'uploadFile'
+  | 'uploadPhoto'
+  | 'takeScreenshot'
+  | 'takePhoto'
+
+export type PlaygroundAttachmentAction =
+  | 'upload-file'
+  | 'upload-photo'
+  | 'take-screenshot'
+  | 'take-photo'
+
+export interface MessageAttachment {
+  id: string
+  kind: PlaygroundAttachmentKind
+  name: string
+  mime: string
+  size: number
+  url: string
+  createdAt?: number
+}
+
+export interface PlaygroundFileUploadResult {
+  id: string
+  kind: PlaygroundAttachmentKind
+  name: string
+  mime: string
+  size: number
+  url: string
+}
+
 export interface MessageVersion {
   id: string
   content: string
+  attachments?: MessageAttachment[]
 }
 
 export interface Message {
@@ -58,10 +90,15 @@ export interface ChatCompletionMessage {
 }
 
 export interface ContentPart {
-  type: 'text' | 'image_url'
+  type: 'text' | 'image_url' | 'file'
   text?: string
   image_url?: {
     url: string
+  }
+  file?: {
+    filename?: string
+    file_id?: string
+    file_data?: string
   }
 }
 

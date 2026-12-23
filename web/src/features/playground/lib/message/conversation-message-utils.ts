@@ -35,12 +35,12 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import type { Message } from '../../types'
+import type { Message, MessageAttachment } from '../../types'
 import {
   createLoadingAssistantMessage,
   createUserMessage,
+  getCurrentVersion,
   getMessageContent,
-  updateCurrentVersionContent,
 } from './message-utils'
 
 type ApplyMessageEditResult = {
@@ -56,13 +56,14 @@ type ChatMessageRenderState = {
 
 export function appendUserMessagePair(
   messages: Message[],
-  content: string
+  content: string,
+  attachments?: MessageAttachment[]
 ): Message[] {
   const submittedAt = Date.now()
 
   return [
     ...messages,
-    createUserMessage(content, submittedAt),
+    createUserMessage(content, submittedAt, attachments),
     createLoadingAssistantMessage(submittedAt),
   ]
 }
@@ -113,7 +114,8 @@ export function applyMessageEdit(
   messages: Message[],
   messageKey: string,
   content: string,
-  shouldSubmit: boolean
+  shouldSubmit: boolean,
+  attachments?: MessageAttachment[]
 ): ApplyMessageEditResult | null {
   const submittedAt = Date.now()
   const messageIndex = messages.findIndex(
@@ -124,14 +126,25 @@ export function applyMessageEdit(
     return null
   }
 
-  const updatedMessages = messages.map((message) =>
-    message.key === messageKey
-      ? {
-          ...updateCurrentVersionContent(message, content),
-          createdAt: shouldSubmit ? submittedAt : message.createdAt,
-        }
-      : message
-  )
+  const updatedMessages = messages.map((message) => {
+    if (message.key !== messageKey) {
+      return message
+    }
+
+    const currentVersion = getCurrentVersion(message)
+    const nextVersion = { ...currentVersion, content }
+    if (attachments && attachments.length > 0) {
+      nextVersion.attachments = attachments
+    } else if (attachments) {
+      delete nextVersion.attachments
+    }
+
+    return {
+      ...message,
+      versions: [nextVersion, ...message.versions.slice(1)],
+      createdAt: shouldSubmit ? submittedAt : message.createdAt,
+    }
+  })
 
   if (
     !shouldSubmit ||
@@ -147,6 +160,29 @@ export function applyMessageEdit(
     ],
     shouldSend: true,
   }
+}
+
+export function removeMessageAttachment(
+  messages: Message[],
+  messageKey: string,
+  attachmentId: string
+): Message[] {
+  return messages.map((message) => {
+    if (message.key !== messageKey) return message
+
+    const currentVersion = getCurrentVersion(message)
+    const attachments = (currentVersion.attachments ?? []).filter(
+      (attachment) => attachment.id !== attachmentId
+    )
+    const { attachments: _removed, ...restVersion } = currentVersion
+    const nextVersion =
+      attachments.length > 0 ? { ...restVersion, attachments } : restVersion
+
+    return {
+      ...message,
+      versions: [nextVersion, ...message.versions.slice(1)],
+    }
+  })
 }
 
 export function getEditingMessageContent(

@@ -108,7 +108,7 @@ export function MessageActions({
   const visibilityClass = getMessageActionsVisibilityClass(alwaysVisible)
   const actions: MessageActionItem[] = []
 
-  if (hasContent) {
+  if (hasContent && content.trim().length > 0) {
     actions.push({
       className: isCopied ? 'text-green-600' : '',
       icon: isCopied ? Check : Copy,

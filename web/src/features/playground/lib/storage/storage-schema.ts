@@ -53,9 +53,20 @@ const messageStatusSchema = z.enum([
   'error',
 ])
 
+const attachmentSchema = z.object({
+  id: z.string(),
+  kind: z.enum(['uploadFile', 'uploadPhoto', 'takeScreenshot', 'takePhoto']),
+  name: z.string(),
+  mime: z.string(),
+  size: z.number(),
+  url: z.string(),
+  createdAt: z.number().optional(),
+})
+
 const messageVersionSchema = z.object({
   id: z.string(),
   content: z.string(),
+  attachments: z.array(attachmentSchema).optional(),
 })
 
 const sourceSchema = z.object({

@@ -31,11 +31,13 @@ import {
   getChatMessageRenderState,
   getEditingMessageContent,
   getMessageAlignment,
+  getMessageAttachments,
   getPreviousUserMessage,
   isErrorMessage,
 } from '../../lib'
 import type {
   Message as MessageType,
+  MessageAttachment,
   PlaygroundMessageLayoutMode,
 } from '../../types'
 import { MessageActions } from '../message/message-actions'
@@ -52,13 +54,17 @@ interface PlaygroundChatProps {
   onRegenerateMessage?: (message: MessageType) => void
   onEditMessage?: (message: MessageType) => void
   onDeleteMessage?: (message: MessageType) => void
+  onRemoveAttachment?: (messageKey: string, attachmentId: string) => void
   onSelectPrompt?: (prompt: string) => void
   isGenerating?: boolean
   isLoadingMessages?: boolean
   editingKey?: string | null
-  onSaveEdit?: (newContent: string) => void
+  onSaveEdit?: (newContent: string, attachments?: MessageAttachment[]) => void
   onCancelEdit?: (open: boolean) => void
-  onSaveEditAndSubmit?: (newContent: string) => void
+  onSaveEditAndSubmit?: (
+    newContent: string,
+    attachments?: MessageAttachment[]
+  ) => void
   messageLayoutMode?: PlaygroundMessageLayoutMode
 }
 
@@ -68,6 +74,7 @@ export function PlaygroundChat({
   onRegenerateMessage,
   onEditMessage,
   onDeleteMessage,
+  onRemoveAttachment,
   onSelectPrompt,
   isGenerating = false,
   isLoadingMessages = false,
@@ -80,6 +87,12 @@ export function PlaygroundChat({
   const { t } = useTranslation()
   const [editText, setEditText] = useState('')
   const [originalText, setOriginalText] = useState('')
+  const [editAttachments, setEditAttachments] = useState<MessageAttachment[]>(
+    []
+  )
+  const [originalEditAttachments, setOriginalEditAttachments] = useState<
+    MessageAttachment[]
+  >([])
   const [sourceMessageKeys, setSourceMessageKeys] = useState<
     ReadonlySet<string>
   >(() => new Set())
@@ -106,10 +119,15 @@ export function PlaygroundChat({
   useEffect(() => {
     if (!editingKey) return
     const content = getEditingMessageContent(messages, editingKey)
+    const editingMessage = messages.find((item) => item.key === editingKey)
+    const attachments = editingMessage
+      ? getMessageAttachments(editingMessage)
+      : []
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setEditText(content)
-
     setOriginalText(content)
+    setEditAttachments(attachments)
+    setOriginalEditAttachments(attachments)
   }, [editingKey, messages])
 
   let chatContent = visibleMessages.map((message, visibleMessageIndex) => {
@@ -126,6 +144,12 @@ export function PlaygroundChat({
       : null
     const alignment = getMessageAlignment(message, messageLayoutMode)
     const isSourceVisible = sourceMessageKeys.has(message.key)
+    const attachmentsChanged =
+      editAttachments.length !== originalEditAttachments.length ||
+      editAttachments.some(
+        (attachment, index) =>
+          attachment.id !== originalEditAttachments[index]?.id
+      )
 
     return (
       <Message
@@ -136,12 +160,24 @@ export function PlaygroundChat({
         <div className='w-full min-w-0 flex-1 basis-full'>
           {isEditing ? (
             <PlaygroundMessageEditor
+              attachments={editAttachments}
+              attachmentsChanged={attachmentsChanged}
+              canRemoveAttachments={!isGenerating}
               editText={editText}
               message={message}
               onCancelEdit={onCancelEdit}
               onEditTextChange={setEditText}
-              onSaveEdit={onSaveEdit}
-              onSaveEditAndSubmit={onSaveEditAndSubmit}
+              onRemoveAttachment={(attachmentId) =>
+                setEditAttachments((current) =>
+                  current.filter((item) => item.id !== attachmentId)
+                )
+              }
+              onSaveEdit={(newContent) =>
+                onSaveEdit?.(newContent, editAttachments)
+              }
+              onSaveEditAndSubmit={(newContent) =>
+                onSaveEditAndSubmit?.(newContent, editAttachments)
+              }
               originalText={originalText}
             />
           ) : (
@@ -163,6 +199,13 @@ export function PlaygroundChat({
               }
               isSourceVisible={isSourceVisible}
               message={message}
+              onRemoveAttachment={
+                message.from === 'user' && onRemoveAttachment
+                  ? (attachmentId) =>
+                      onRemoveAttachment(message.key, attachmentId)
+                  : undefined
+              }
+              canRemoveAttachments={!isGenerating}
               errorActions={
                 isError ? (
                   <MessageErrorActions

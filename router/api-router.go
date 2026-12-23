@@ -215,6 +215,12 @@ func SetApiRouter(router *gin.Engine) {
 		apiRouter.GET("/subscription/epay/notify", controller.SubscriptionEpayNotify)
 		apiRouter.GET("/subscription/epay/return", controller.SubscriptionEpayReturn)
 		apiRouter.POST("/subscription/epay/return", anonymousRequestBodyLimit, controller.SubscriptionEpayReturn)
+		playgroundFileRoute := apiRouter.Group("/playground")
+		playgroundFileRoute.Use(middleware.UserAuth())
+		{
+			playgroundFileRoute.POST("/files", middleware.CriticalRateLimit(), controller.UploadPlaygroundFile)
+			playgroundFileRoute.GET("/files/:id", controller.GetPlaygroundFile)
+		}
 		optionRoute := apiRouter.Group("/option")
 		optionRoute.Use(middleware.RootAuth())
 		{

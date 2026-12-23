@@ -180,3 +180,102 @@ describe('audit log sidebar entry', () => {
     expect(titles).toContain('Audit Logs')
   })
 })
+
+describe('playground menu sidebar configuration', () => {
+  it('fills default playground menu items for legacy configurations', () => {
+    const config = parseSidebarModulesAdmin(
+      '{"chat":{"enabled":true,"playground":true,"chat":true}}'
+    )
+    const items = config.chat.playgroundMenu?.items
+    expect(Object.keys(items ?? {})).toHaveLength(8)
+    expect(items?.uploadFile).toMatchObject({
+      enabled: true,
+      order: 1,
+      maxSizeMB: 20,
+      maxFiles: 4,
+    })
+    expect(items?.uploadFile.accept).toHaveLength(9)
+    expect(items?.takePhoto).toMatchObject({
+      enabled: true,
+      order: 4,
+      maxFiles: 1,
+    })
+    expect(items?.search).toMatchObject({
+      enabled: true,
+      order: 5,
+      accept: [],
+    })
+  })
+
+  it('round-trips customized playground menu items without flattening them to booleans', () => {
+    const config = parseSidebarModulesAdmin(
+      JSON.stringify({
+        chat: {
+          enabled: true,
+          playground: true,
+          chat: true,
+          playgroundMenu: {
+            items: {
+              uploadFile: {
+                enabled: false,
+                order: 3,
+                label: '  Custom upload  ',
+                description: '  Upload docs  ',
+                accept: ['application/pdf', 'image/png', 'text/html', 'image/png'],
+                maxSizeMB: 500,
+                maxFiles: 0,
+              },
+              takePhoto: {
+                enabled: true,
+                accept: [],
+                maxSizeMB: 'not-a-number',
+              },
+            },
+          },
+        },
+      })
+    )
+    const uploadFile = config.chat.playgroundMenu?.items.uploadFile
+    expect(uploadFile).toMatchObject({
+      enabled: false,
+      order: 3,
+      label: 'Custom upload',
+      description: 'Upload docs',
+      accept: ['application/pdf', 'image/png'],
+      maxSizeMB: 100,
+      maxFiles: 1,
+    })
+    expect(config.chat.playgroundMenu?.items.takePhoto).toMatchObject({
+      enabled: true,
+      maxSizeMB: 20,
+      maxFiles: 1,
+    })
+
+    const saved = parseSidebarModulesAdmin(serializeSidebarModulesAdmin(config))
+    expect(saved.chat.playgroundMenu?.items.uploadFile).toEqual(uploadFile)
+    expect(saved.chat.playground).toBe(true)
+  })
+
+  it('keeps playground visibility rules working with nested menu config', () => {
+    const config = parseSidebarModulesAdmin(
+      JSON.stringify({
+        chat: {
+          enabled: true,
+          playground: false,
+          playgroundMenu: {
+            items: { uploadFile: { enabled: true } },
+          },
+        },
+      })
+    )
+    const { result } = sidebarFor(
+      parseSidebarModulesAdmin(serializeSidebarModulesAdmin(config))
+    )
+    expect(
+      result.current
+        .flatMap((group) => group.items)
+        .some((item) => item.title === 'Playground')
+    ).toBe(false)
+    expect(config.chat.playgroundMenu?.items.uploadFile.enabled).toBe(true)
+  })
+})

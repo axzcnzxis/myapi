@@ -16,40 +16,52 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { GlobeIcon, PaperclipIcon, Trash2Icon } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import {
   PromptInputButton,
   PromptInputTools,
+  usePromptInputAttachments,
 } from '@/components/ai-elements/prompt-input'
 import { ConfirmDialog } from '@/components/confirm-dialog'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
+import { handleServerError } from '@/lib/handle-server-error'
+
+import type {
+  PlaygroundMenuItemId,
+  PlaygroundMenuConfig,
+} from '@/features/system-settings/maintenance/config'
 
 import {
-  ATTACHMENT_ACTIONS,
-  getAttachmentActionNotice,
-  getSearchActionNotice,
+  ATTACHMENT_TOOL_IDS,
+  captureScreenAsFile,
+  getOrderedPlaygroundTools,
+  getPlaygroundToolDescription,
+  getPlaygroundToolLabel,
+  ScreenshotUnsupportedError,
+  TOOLBAR_TOOL_IDS,
+  type PlaygroundToolDefinition,
 } from '../../lib'
 import type { ParameterEnabled, PlaygroundConfig } from '../../types'
 import { PlaygroundParameterPanel } from './playground-parameter-panel'
+
+const ALL_TOOL_IDS: PlaygroundMenuItemId[] = [
+  ...ATTACHMENT_TOOL_IDS,
+  ...TOOLBAR_TOOL_IDS,
+  'modelSelector',
+]
 
 type PlaygroundInputToolsProps = {
   config: PlaygroundConfig
   disabled?: boolean
   hasMessages?: boolean
+  menu: PlaygroundMenuConfig
   onClearMessages?: () => void
   onConfigChange: <K extends keyof PlaygroundConfig>(
     key: K,
@@ -60,30 +72,48 @@ type PlaygroundInputToolsProps = {
     value: boolean
   ) => void
   parameterEnabled: ParameterEnabled
+  renderModelSelector?: () => ReactNode
 }
 
 export function PlaygroundInputTools({
   config,
   disabled,
   hasMessages = false,
+  menu,
   onClearMessages,
   onConfigChange,
   onParameterEnabledChange,
   parameterEnabled,
+  renderModelSelector,
 }: PlaygroundInputToolsProps) {
   const { t } = useTranslation()
+  const attachments = usePromptInputAttachments()
   const [clearConfirmOpen, setClearConfirmOpen] = useState(false)
+  const orderedTools = getOrderedPlaygroundTools(menu, ALL_TOOL_IDS)
 
-  const handleFileAction = (action: string) => {
-    const notice = getAttachmentActionNotice(action)
-    toast.info(t(notice.title), {
-      description: notice.description,
-    })
-  }
+  const handleAttachmentAction = async (kind: PlaygroundMenuItemId) => {
+    if (kind === 'takeScreenshot') {
+      try {
+        const file = await captureScreenAsFile()
+        attachments.add([file], kind)
+      } catch (error) {
+        if (
+          error instanceof DOMException &&
+          (error.name === 'NotAllowedError' || error.name === 'AbortError')
+        ) {
+          toast.info(t('Screenshot capture cancelled'))
+          return
+        }
+        if (error instanceof ScreenshotUnsupportedError) {
+          toast.error(t('Screenshot capture is not supported in this browser'))
+          return
+        }
+        handleServerError(error)
+      }
+      return
+    }
 
-  const handleSearchAction = () => {
-    const notice = getSearchActionNotice()
-    toast.info(t(notice.title))
+    attachments.openFileDialog(kind)
   }
 
   const handleClearMessages = () => {
@@ -92,89 +122,116 @@ export function PlaygroundInputTools({
     toast.success(t('Conversation cleared'))
   }
 
-  return (
-    <>
-      <PromptInputTools className='bg-background/70 border-border/60 rounded-lg border p-1 shadow-xs'>
-        <Tooltip>
-          <DropdownMenu>
-            <TooltipTrigger
-              render={
-                <DropdownMenuTrigger
-                  render={
-                    <PromptInputButton
-                      aria-label={t('Attach')}
-                      className='text-muted-foreground hover:text-foreground hover:bg-muted/70 font-medium'
-                      disabled={disabled}
-                      variant='ghost'
-                    />
-                  }
-                >
-                  <PaperclipIcon size={16} />
-                </DropdownMenuTrigger>
-              }
-            />
-            <TooltipContent>
-              <p>{t('Attach')}</p>
-            </TooltipContent>
-            <DropdownMenuContent align='start'>
-              {ATTACHMENT_ACTIONS.map(({ action, icon: Icon, label }) => (
-                <DropdownMenuItem
-                  key={action}
-                  onClick={() => handleFileAction(action)}
-                >
-                  <Icon className='mr-2' size={16} />
-                  {t(label)}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </Tooltip>
+  const renderTool = (definition: PlaygroundToolDefinition) => {
+    const Icon = definition.icon
+    const label = getPlaygroundToolLabel(t, menu, definition)
+    const description = getPlaygroundToolDescription(t, menu, definition)
 
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <PromptInputButton
-                aria-label={t('Search')}
-                className='text-muted-foreground hover:text-foreground hover:bg-muted/70 font-medium'
-                disabled={disabled}
-                onClick={handleSearchAction}
-                variant='ghost'
-              >
-                <GlobeIcon size={16} />
-              </PromptInputButton>
-            }
-          />
-          <TooltipContent>
-            <p>{t('Search')}</p>
-          </TooltipContent>
-        </Tooltip>
+    if (definition.id === 'modelSelector') {
+      if (!renderModelSelector) return null
+      return (
+        <div className='min-w-0' key={definition.id}>
+          {renderModelSelector()}
+        </div>
+      )
+    }
 
+    if (definition.id === 'parameters') {
+      return (
         <PlaygroundParameterPanel
           config={config}
+          description={description}
           disabled={disabled}
+          key={definition.id}
+          label={label}
           onConfigChange={onConfigChange}
           onParameterEnabledChange={onParameterEnabledChange}
           parameterEnabled={parameterEnabled}
         />
+      )
+    }
 
-        <Tooltip>
+    if (definition.id === 'clearChat') {
+      return (
+        <Tooltip key={definition.id}>
           <TooltipTrigger
             render={
               <PromptInputButton
-                aria-label={t('Clear chat history')}
+                aria-label={label}
                 className='text-muted-foreground hover:text-destructive hover:bg-destructive/10 font-medium'
                 disabled={disabled || !hasMessages || !onClearMessages}
                 onClick={() => setClearConfirmOpen(true)}
                 variant='ghost'
               >
-                <Trash2Icon size={16} />
+                <Icon size={16} />
               </PromptInputButton>
             }
           />
           <TooltipContent>
-            <p>{t('Clear chat history')}</p>
+            <p>{label}</p>
+            {description && <p className='text-xs opacity-80'>{description}</p>}
           </TooltipContent>
         </Tooltip>
+      )
+    }
+
+    if (definition.id === 'search') {
+      return (
+        <Tooltip key={definition.id}>
+          <TooltipTrigger
+            render={
+              <PromptInputButton
+                aria-label={label}
+                className='text-muted-foreground hover:text-foreground hover:bg-muted/70 font-medium'
+                disabled={disabled}
+                onClick={() =>
+                  toast.info(t('Search is not available in the playground yet'))
+                }
+                variant='ghost'
+              >
+                <Icon size={16} />
+              </PromptInputButton>
+            }
+          />
+          <TooltipContent>
+            <p>{label}</p>
+            {description && <p className='text-xs opacity-80'>{description}</p>}
+          </TooltipContent>
+        </Tooltip>
+      )
+    }
+
+    if (definition.action) {
+      return (
+        <Tooltip key={definition.id}>
+          <TooltipTrigger
+            render={
+              <PromptInputButton
+                aria-label={label}
+                className='text-muted-foreground hover:text-foreground hover:bg-muted/70 font-medium'
+                disabled={disabled || attachments.isUploading}
+                onClick={() => void handleAttachmentAction(definition.id)}
+                variant='ghost'
+              >
+                <Icon size={16} />
+              </PromptInputButton>
+            }
+          />
+          <TooltipContent>
+            <p>{label}</p>
+            {description && <p className='text-xs opacity-80'>{description}</p>}
+          </TooltipContent>
+        </Tooltip>
+      )
+    }
+
+    return null
+  }
+
+  return (
+    <>
+      <PromptInputTools className='bg-background/70 border-border/60 rounded-lg border p-1 shadow-xs'>
+        {orderedTools.map(renderTool)}
       </PromptInputTools>
 
       <ConfirmDialog

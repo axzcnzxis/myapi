@@ -37,7 +37,11 @@ export const API_ENDPOINTS = {
   CHAT_COMPLETIONS: '/pg/chat/completions',
   USER_MODELS: '/api/user/models',
   USER_GROUPS: '/api/user/self/groups',
+  PLAYGROUND_FILES: '/api/playground/files',
 } as const
+
+// Attachments are retained on the server for 30 days.
+export const ATTACHMENT_RETENTION_MS = 30 * 24 * 60 * 60 * 1000
 
 // Default group — uses 'default' as the safe fallback; auto-group is
 // only selected when the backend confirms it is available for the user.

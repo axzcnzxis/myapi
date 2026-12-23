@@ -25,6 +25,8 @@ import type {
   ChatCompletionResponse,
   ModelOption,
   GroupOption,
+  PlaygroundAttachmentKind,
+  PlaygroundFileUploadResult,
 } from './types'
 
 /**
@@ -82,4 +84,50 @@ export async function getUserGroups(): Promise<GroupOption[]> {
     ratio: info.ratio,
     desc: info.desc,
   }))
+}
+
+/**
+ * Upload a playground attachment to the server
+ */
+export async function uploadPlaygroundFile(
+  kind: PlaygroundAttachmentKind,
+  file: File,
+  signal?: AbortSignal
+): Promise<PlaygroundFileUploadResult> {
+  const formData = new FormData()
+  formData.append('kind', kind)
+  formData.append('file', file)
+
+  const res = await api.post(API_ENDPOINTS.PLAYGROUND_FILES, formData, {
+    signal,
+    skipErrorHandler: true,
+  })
+  const data = res.data as {
+    success?: boolean
+    message?: string
+    data?: PlaygroundFileUploadResult
+  }
+  requireServerSuccess(data)
+
+  if (!data.data?.id || !data.data.url) {
+    throw new Error('Upload failed')
+  }
+
+  return data.data
+}
+
+/**
+ * Fetch an uploaded attachment as a blob (authenticated preview)
+ */
+export async function fetchPlaygroundFileBlob(
+  id: string,
+  signal?: AbortSignal
+): Promise<Blob> {
+  const res = await api.get(`${API_ENDPOINTS.PLAYGROUND_FILES}/${id}`, {
+    responseType: 'blob',
+    signal,
+    skipErrorHandler: true,
+    disableDuplicate: true,
+  })
+  return res.data as Blob
 }

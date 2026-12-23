@@ -40,7 +40,8 @@ import { SettingsPageFormActions } from '../components/settings-page-context'
 import { SettingsSection } from '../components/settings-section'
 import { useUpdateOption } from '../hooks/use-update-option'
 import {
-  SIDEBAR_MODULES_DEFAULT,
+  cloneSidebarModulesDefault,
+  type PlaygroundAttachmentMenuItemId,
   type SidebarModulesAdminConfig,
   serializeSidebarModulesAdmin,
 } from './config'
@@ -56,6 +57,33 @@ const toTitleCase = (value: string) =>
   value
     .replaceAll(/[_-]+/g, ' ')
     .replaceAll(/\b\w/g, (char) => char.toUpperCase())
+
+const ATTACHMENT_MENU_ITEMS: {
+  id: PlaygroundAttachmentMenuItemId
+  labelKey: string
+  descriptionKey: string
+}[] = [
+  {
+    id: 'uploadFile',
+    labelKey: 'Upload file',
+    descriptionKey: 'Allow uploading files and documents in the playground.',
+  },
+  {
+    id: 'uploadPhoto',
+    labelKey: 'Upload photo',
+    descriptionKey: 'Allow uploading photos in the playground.',
+  },
+  {
+    id: 'takeScreenshot',
+    labelKey: 'Take screenshot',
+    descriptionKey: 'Allow capturing screenshots in the playground.',
+  },
+  {
+    id: 'takePhoto',
+    labelKey: 'Take photo',
+    descriptionKey: 'Allow taking photos with the camera in the playground.',
+  },
+]
 
 export function SidebarModulesSection({
   config,
@@ -187,7 +215,7 @@ export function SidebarModulesSection({
   }
 
   const resetToDefault = () => {
-    form.reset(SIDEBAR_MODULES_DEFAULT)
+    form.reset(cloneSidebarModulesDefault())
   }
 
   const sections = Object.entries(config)
@@ -200,8 +228,8 @@ export function SidebarModulesSection({
             onSave={form.handleSubmit(onSubmit)}
             onReset={resetToDefault}
             isSaving={updateOption.isPending}
-            resetLabel='Reset to default'
-            saveLabel='Save sidebar modules'
+            resetLabel={t('Reset to default')}
+            saveLabel={t('Save sidebar modules')}
           />
           {sections.map(([sectionKey, sectionConfig]) => {
             const sectionInfo = sectionMeta[sectionKey] ?? {
@@ -209,7 +237,10 @@ export function SidebarModulesSection({
               description: t('Custom sidebar section'),
             }
             const modules = Object.entries(sectionConfig).filter(
-              ([moduleKey]) => moduleKey !== 'enabled'
+              ([moduleKey, moduleValue]) =>
+                moduleKey !== 'enabled' &&
+                moduleKey !== 'playgroundMenu' &&
+                typeof moduleValue === 'boolean'
             )
 
             return (
@@ -271,6 +302,43 @@ export function SidebarModulesSection({
                       />
                     )
                   })}
+                  {sectionKey === 'chat' &&
+                    ATTACHMENT_MENU_ITEMS.map((item) => {
+                      const customLabel =
+                        config.chat.playgroundMenu?.items[item.id].label
+                      return (
+                        <FormField
+                          key={`chat.playgroundMenu.${item.id}`}
+                          control={form.control}
+                          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                          name={`chat.playgroundMenu.items.${item.id}.enabled` as any}
+                          render={({ field }) => (
+                            <SettingsSwitchItem className='py-2'>
+                              <SettingsSwitchContent>
+                                <FormLabel>
+                                  {customLabel || t(item.labelKey)}
+                                </FormLabel>
+                                <FormDescription>
+                                  {t(item.descriptionKey)}
+                                </FormDescription>
+                              </SettingsSwitchContent>
+                              <FormControl>
+                                <Switch
+                                  checked={Boolean(field.value)}
+                                  onCheckedChange={field.onChange}
+                                  disabled={
+                                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                                    !form.watch('chat.enabled' as any) ||
+                                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                                    !form.watch('chat.playground' as any)
+                                  }
+                                />
+                              </FormControl>
+                            </SettingsSwitchItem>
+                          )}
+                        />
+                      )
+                    })}
                 </SettingsControlChildren>
               </SettingsControlGroup>
             )

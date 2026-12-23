@@ -20,6 +20,7 @@ var (
 	PrintVersion = flag.Bool("version", false, "print version and exit")
 	PrintHelp    = flag.Bool("help", false, "print help and exit")
 	LogDir       = flag.String("log-dir", "./logs", "specify the log directory")
+	UploadDir    = flag.String("upload-dir", "./uploads/playground", "specify the playground upload directory")
 )
 
 func printHelp() {
@@ -81,6 +82,16 @@ func InitEnv() {
 			if err != nil {
 				log.Fatal(err)
 			}
+		}
+	}
+	if *UploadDir != "" {
+		var err error
+		*UploadDir, err = filepath.Abs(*UploadDir)
+		if err != nil {
+			log.Fatal(err)
+		}
+		if err := os.MkdirAll(*UploadDir, 0750); err != nil {
+			log.Fatal(err)
 		}
 	}
 

@@ -17,7 +17,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { MESSAGE_ROLES } from '../../constants'
-import type { Message } from '../../types'
+import type { Message, MessageAttachment } from '../../types'
+import { getMessageAttachments } from './message-utils'
 
 type MessageEditorState = {
   canSave: boolean
@@ -25,16 +26,25 @@ type MessageEditorState = {
   showSaveAndSubmit: boolean
 }
 
+type MessageEditorStateOptions = {
+  attachments?: MessageAttachment[]
+  attachmentsChanged?: boolean
+}
+
 export function getMessageEditorState(
   message: Message,
   editText: string,
-  originalText: string
+  originalText: string,
+  options?: MessageEditorStateOptions
 ): MessageEditorState {
+  const attachments = options?.attachments ?? getMessageAttachments(message)
+  const attachmentsChanged = options?.attachmentsChanged ?? false
   const hasText = editText.trim().length > 0
-  const hasChanged = editText !== originalText
+  const hasChanged = editText !== originalText || attachmentsChanged
 
   return {
-    canSave: hasText && hasChanged,
+    canSave:
+      (hasText || attachments.length > 0) && hasChanged,
     hasChanged,
     showSaveAndSubmit: message.from === MESSAGE_ROLES.USER,
   }

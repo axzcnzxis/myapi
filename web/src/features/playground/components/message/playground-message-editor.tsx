@@ -24,24 +24,33 @@ import { CodeBlockEditor } from '@/components/ai-elements/code-block'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { Button } from '@/components/ui/button'
 
-import { getMessageEditorState } from '../../lib'
-import type { Message } from '../../types'
+import { getMessageAttachments, getMessageEditorState } from '../../lib'
+import type { Message, MessageAttachment } from '../../types'
+import { MessageAttachments } from './message-attachments'
 
 type PlaygroundMessageEditorProps = {
+  attachments?: MessageAttachment[]
+  attachmentsChanged?: boolean
+  canRemoveAttachments?: boolean
   editText: string
   message: Message
   onCancelEdit?: (open: boolean) => void
   onEditTextChange: (text: string) => void
+  onRemoveAttachment?: (attachmentId: string) => void
   onSaveEdit?: (newContent: string) => void
   onSaveEditAndSubmit?: (newContent: string) => void
   originalText: string
 }
 
 export function PlaygroundMessageEditor({
+  attachments,
+  attachmentsChanged = false,
+  canRemoveAttachments = false,
   editText,
   message,
   onCancelEdit,
   onEditTextChange,
+  onRemoveAttachment,
   onSaveEdit,
   onSaveEditAndSubmit,
   originalText,
@@ -51,8 +60,10 @@ export function PlaygroundMessageEditor({
   const { canSave, hasChanged, showSaveAndSubmit } = getMessageEditorState(
     message,
     editText,
-    originalText
+    originalText,
+    { attachments, attachmentsChanged }
   )
+  const visibleAttachments = attachments ?? getMessageAttachments(message)
 
   useEffect(() => {
     if (!hasChanged) return
@@ -152,6 +163,15 @@ export function PlaygroundMessageEditor({
 
   return (
     <>
+      {visibleAttachments.length > 0 && (
+        <div className='mb-2'>
+          <MessageAttachments
+            attachments={visibleAttachments}
+            canRemoveAttachments={canRemoveAttachments}
+            onRemoveAttachment={onRemoveAttachment}
+          />
+        </div>
+      )}
       <CodeBlockEditor
         actions={editorActions}
         ariaLabel={t('Edit')}
